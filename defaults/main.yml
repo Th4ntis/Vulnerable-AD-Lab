@@ -1,0 +1,97 @@
+---
+# ===================================================================
+# ludus_vulnerable_ad - default variables
+# ===================================================================
+# Every vulnerability class is a toggle. Flip to false to skip it.
+# AD-object tasks (users, ACLs, templates) run ONLY on a Domain
+# Controller. Host-level tasks (SMB signing, null sessions, registry)
+# run on EVERY host the role is applied to - that is how you make up
+# to 3 member/DC servers vulnerable: just add the role to each VM.
+# ===================================================================
+
+vuln_ad_enable_kerberoast:              true
+vuln_ad_enable_asreproast:              true
+vuln_ad_enable_password_in_description: true
+vuln_ad_enable_ldap_null_session:       true   # DC only
+vuln_ad_enable_smb_null_session:        true
+vuln_ad_enable_relay:                   true
+vuln_ad_enable_adcs_esc:                true
+vuln_ad_enable_misc:                    true
+
+# -------------------------------------------------------------------
+# Kerberoastable service accounts (created on the DC).
+# Any account with an SPN is roastable; weak passwords make them
+# crackable. Passwords below are intentionally in common wordlists.
+# -------------------------------------------------------------------
+vuln_ad_kerberoast_accounts:
+  - { name: 'svc_shelob', password: 'Summer2023!',  spn: 'MSSQLSvc/sql01.spidersweb:1433' }
+  - { name: 'svc_aragog',   password: 'Password1!',   spn: 'HTTP/web01.spidersweb' }
+  - { name: 'svc_ungoliant',   password: 'Welcome2024!', spn: 'CIFS/bkp01.spidersweb' }
+
+# -------------------------------------------------------------------
+# AS-REP roastable accounts (Kerberos pre-auth disabled).
+# -------------------------------------------------------------------
+vuln_ad_asrep_accounts:
+  - { name: 'svc_quelaag',   password: 'Autumn2023!' }
+  - { name: 'lolth',  password: 'Spring2024!' }
+
+# -------------------------------------------------------------------
+# Accounts with a password stored in the description field.
+# -------------------------------------------------------------------
+vuln_ad_description_accounts:
+  - { name: 'arasta', password: 'Backup#Admin2024', description: 'Service account. Password: Backup#Admin2024' }
+  - { name: 'ishkanah',  password: 'Sql$erver2022',    description: 'legacy sql svc - pass Sql$erver2022 do not change' }
+
+# Default password for any helper account created by the role.
+vuln_ad_default_password: 'Password123!'
+
+# -------------------------------------------------------------------
+# ADCS / ESC settings (runs on the host chosen as CA; usually the DC
+# or a dedicated member server).
+# -------------------------------------------------------------------
+vuln_ad_adcs_ca_common_name: 'vuln-lab-CA'
+vuln_ad_adcs_enable_esc1:    true    # Enrollee-supplies-subject + client-auth template, enrollable by Domain Users
+vuln_ad_adcs_enable_esc2:    true    # Any Purpose EKU template, enrollable by Domain Users
+vuln_ad_adcs_enable_esc3:    true    # Certificate Request Agent (enrollment agent) EKU template
+vuln_ad_adcs_enable_esc4:    true    # Template with a dangerous ACL (GenericAll to a low-priv principal)
+vuln_ad_adcs_enable_esc6:    true    # EDITF_ATTRIBUTESUBJECTALTNAME2 on the CA (SAN injection on any template)
+vuln_ad_adcs_enable_esc7:    true    # grant a low-priv principal ManageCA on the CA
+vuln_ad_adcs_enable_esc8:    true    # Web Enrollment HTTP endpoint (NTLM relay to CA)
+vuln_ad_adcs_esc1_template:  'VulnESC1'
+vuln_ad_adcs_esc2_template:  'VulnESC2'
+vuln_ad_adcs_esc3_template:  'VulnESC3'
+vuln_ad_adcs_esc4_template:  'VulnESC4'
+# Principal that gets the dangerous write ACL on the ESC4 template.
+vuln_ad_adcs_esc4_acl_principal: 'Domain Users'
+# ESC1 template creation uses the ADCSTemplate PowerShell module from
+# the PSGallery, so the CA host needs internet during deploy. If it
+# cannot reach PSGallery the ESC1 step is skipped with a warning
+# instead of failing the whole play.
+vuln_ad_adcs_esc1_allow_fail: true
+# Grant enrollment to this principal (low-priv by design).
+vuln_ad_adcs_esc1_enroll_principal: 'Domain Users'
+# ESC7: low-priv account to grant CA management rights to. Must exist
+# (lolth is created by the AS-REP roast section by default).
+vuln_ad_adcs_esc7_principal: 'lolth'
+# Also grant ManageCertificates (CA officer) in addition to ManageCA.
+vuln_ad_adcs_esc7_manage_certificates: true
+
+# -------------------------------------------------------------------
+# Relay / signing settings (per host).
+# -------------------------------------------------------------------
+vuln_ad_relay_disable_smb_signing:  true   # LanmanServer + LanmanWorkstation signing off
+vuln_ad_relay_disable_ldap_signing: true   # DC only: LDAP signing not required + channel binding off
+vuln_ad_relay_enable_spooler:       true   # PrinterBug / SpoolSample coercion
+
+# -------------------------------------------------------------------
+# Misc common misconfigurations.
+# -------------------------------------------------------------------
+vuln_ad_misc_dcsync_user:            'lolth'   # granted DCSync rights (must exist / be created above)
+vuln_ad_misc_enable_dcsync_acl:      true           # DC only
+vuln_ad_misc_enable_gpp_cpassword:   true           # DC only: plants a Groups.xml with a cracked cpassword in SYSVOL
+# Computer accounts (by hostname) to flag for unconstrained delegation.
+# This is done FROM THE DC (it needs Domain Admin + SeEnableDelegationPrivilege,
+# which only apply on a DC), so list member hostnames here in the DC's
+# role_vars, e.g. vuln_ad_unconstrained_computers: ['SRV02'].
+vuln_ad_unconstrained_computers:     []
+vuln_ad_misc_gpp_username:           'anansi'

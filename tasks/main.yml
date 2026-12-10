@@ -1,0 +1,76 @@
+---
+# ===================================================================
+# ludus_vulnerable_ad - entry point
+# ===================================================================
+
+- name: Gather host role facts (DC vs member, domain info)
+  ansible.windows.win_powershell:
+    script: |
+      $ErrorActionPreference = 'Stop'
+      $o = @{}
+      $o.is_dc = ((Get-CimInstance Win32_OperatingSystem).ProductType -eq 2)
+      try {
+        Import-Module ActiveDirectory -ErrorAction Stop
+        $d = Get-ADDomain
+        $o.dns_root = $d.DNSRoot
+        $o.netbios  = $d.NetBIOSName
+        $o.dn       = $d.DistinguishedName
+      } catch {
+        $o.dns_root = (Get-CimInstance Win32_ComputerSystem).Domain
+        $o.netbios  = ($o.dns_root -split '\.')[0]
+        $o.dn       = ($o.dns_root -split '\.' | ForEach-Object { "DC=$_" }) -join ','
+      }
+      $Ansible.result = $o
+  register: vuln_ad_facts
+  changed_when: false
+
+- name: Set convenience facts
+  ansible.builtin.set_fact:
+    vuln_ad_is_dc:    "{{ vuln_ad_facts.result.is_dc }}"
+    vuln_ad_dns_root: "{{ vuln_ad_facts.result.dns_root }}"
+    vuln_ad_netbios:  "{{ vuln_ad_facts.result.netbios }}"
+    vuln_ad_domain_dn: "{{ vuln_ad_facts.result.dn }}"
+
+- name: Show what this host will do
+  ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }} | DC={{ vuln_ad_is_dc }} |
+      domain={{ vuln_ad_dns_root }} ({{ vuln_ad_netbios }})
+
+# ---- AD object / directory tasks (DC only) ------------------------
+- name: Kerberoastable accounts
+  ansible.builtin.include_tasks: kerberoast.yml
+  when: vuln_ad_enable_kerberoast | bool and vuln_ad_is_dc | bool
+
+- name: AS-REP roastable accounts
+  ansible.builtin.include_tasks: asreproast.yml
+  when: vuln_ad_enable_asreproast | bool and vuln_ad_is_dc | bool
+
+- name: Passwords in description
+  ansible.builtin.include_tasks: password_in_description.yml
+  when: vuln_ad_enable_password_in_description | bool and vuln_ad_is_dc | bool
+
+- name: LDAP null session / anonymous bind
+  ansible.builtin.include_tasks: ldap_null_session.yml
+  when: vuln_ad_enable_ldap_null_session | bool and vuln_ad_is_dc | bool
+
+- name: Misc misconfigurations (DCSync ACL, GPP cpassword)
+  ansible.builtin.include_tasks: misc_dc.yml
+  when: vuln_ad_enable_misc | bool and vuln_ad_is_dc | bool
+
+# ---- Host-level tasks (every host the role runs on) ---------------
+- name: SMB null session
+  ansible.builtin.include_tasks: smb_null_session.yml
+  when: vuln_ad_enable_smb_null_session | bool
+
+- name: Relay / signing misconfigurations
+  ansible.builtin.include_tasks: relay.yml
+  when: vuln_ad_enable_relay | bool
+
+# (Unconstrained delegation is configured from the DC in misc_dc.yml,
+#  driven by vuln_ad_unconstrained_computers - it needs Domain Admin.)
+
+# ---- ADCS (CA host) -----------------------------------------------
+- name: ADCS ESC misconfigurations
+  ansible.builtin.include_tasks: adcs_esc.yml
+  when: vuln_ad_enable_adcs_esc | bool

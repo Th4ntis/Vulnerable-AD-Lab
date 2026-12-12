@@ -17,6 +17,8 @@ vuln_ad_enable_smb_null_session:        true
 vuln_ad_enable_relay:                   true
 vuln_ad_enable_adcs_esc:                true
 vuln_ad_enable_misc:                    true
+vuln_ad_enable_constrained_delegation:  true   # DC only
+vuln_ad_enable_rbcd:                    true   # DC only
 
 # -------------------------------------------------------------------
 # Kerberoastable service accounts (created on the DC).
@@ -82,6 +84,35 @@ vuln_ad_adcs_esc7_manage_certificates: true
 vuln_ad_relay_disable_smb_signing:  true   # LanmanServer + LanmanWorkstation signing off
 vuln_ad_relay_disable_ldap_signing: true   # DC only: LDAP signing not required + channel binding off
 vuln_ad_relay_enable_spooler:       true   # PrinterBug / SpoolSample coercion
+
+# -------------------------------------------------------------------
+# Constrained delegation (KCD) with protocol transition.
+# Each account is created (if missing) with its SPN, an allowed-to-
+# delegate-to SPN list, and TRUSTED_TO_AUTH_FOR_DELEGATION so it is
+# abusable via S4U2Self + S4U2Proxy. The SPN also makes it roastable,
+# so the intended chain is: kerberoast -> crack -> abuse delegation.
+# -------------------------------------------------------------------
+vuln_ad_constrained_delegation_accounts:
+  - name: 'svc_mordred'
+    password: 'Winter2024!'
+    spn: 'HTTP/app01.spidersweb.local'
+    allowed_to_delegate_to:
+      - 'CIFS/DC01.spidersweb.local'   # delegate to the DC's file service => full compromise
+    protocol_transition: true          # TRUSTED_TO_AUTH_FOR_DELEGATION (the abusable kind)
+
+# -------------------------------------------------------------------
+# Resource-Based Constrained Delegation (RBCD).
+# Grants a low-priv principal a dangerous write right over a target
+# COMPUTER object. The writable ACL is the vuln; the student then adds
+# a computer (MachineAccountQuota) and sets RBCD to take the target over.
+# `right` may be GenericWrite (default) or GenericAll. The target must be
+# domain-joined when this runs (set it in the DC's role_vars, like the
+# unconstrained-delegation list); otherwise it is skipped with a note.
+# -------------------------------------------------------------------
+vuln_ad_rbcd_writable_targets:
+  - target: 'SRV02'
+    principal: 'arasta'
+    right: 'GenericWrite'
 
 # -------------------------------------------------------------------
 # Misc common misconfigurations.

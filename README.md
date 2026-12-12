@@ -4,10 +4,6 @@ An Ansible role for **[Ludus](https://docs.ludus.cloud)** that deliberately intr
 common Active Directory misconfigurations onto Windows Server VMs so you can practice
 attacking them. Built for an **isolated lab / cyber range only**.
 
-This is not designed to be a comparison to or compete with [Game of Active Directory / GOAD](https://github.com/Orange-Cyberdefense/GOAD). GOAD is fantastic and is a realistic-ish enterprise with interlocking paths. It's a find your way from nothing to Enterprise Admin across forests.
-
-This is built more for every core AD primitive, each isolated and toggleable, on the smallest possible footprint. This contains a Full ADCS ESC sweep that you explicitly configure. It has ESC1, 2, 3, 4, 6, 7, 8, each individually toggleable. As well as explicit LDAP relay surface, this deliberately turns off LDAP signing and channel binding as a named toggle. GOAD gives you SMB-signing-off relay but doesn't foreground the LDAP-channel-binding angle the same way.
-
 > ⚠️ **Do not run this on any production, corporate, or internet-reachable
 > machine.** It disables SMB/LDAP signing, enables null sessions, plants
 > crackable credentials, and makes a CA exploitable. Only use it in a Ludus
@@ -35,6 +31,8 @@ This is built more for every core AD primitive, each isolated and toggleable, on
 | **DCSync ACL** (replication rights to a low-priv user) | DC | `vuln_ad_misc_enable_dcsync_acl` |
 | **GPP cpassword** (`Groups.xml` in SYSVOL, decrypts to `Local*8`) | DC | `vuln_ad_misc_enable_gpp_cpassword` |
 | **Unconstrained delegation** (on a member's computer account) | DC (names members) | `vuln_ad_unconstrained_computers` |
+| **Constrained delegation** (KCD + protocol transition / S4U abuse) | DC | `vuln_ad_enable_constrained_delegation` |
+| **RBCD** (writable computer object → `msDS-AllowedToActOnBehalfOfOtherIdentity`) | DC (names members) | `vuln_ad_enable_rbcd` |
 
 AD-object changes (users, ACLs, templates, SYSVOL) are automatically gated to run
 **only on a Domain Controller**. Host-level registry changes run on every VM the role

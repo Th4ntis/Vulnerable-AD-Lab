@@ -54,6 +54,14 @@
   ansible.builtin.include_tasks: ldap_null_session.yml
   when: vuln_ad_enable_ldap_null_session | bool and vuln_ad_is_dc | bool
 
+- name: Constrained delegation (protocol transition) service accounts
+  ansible.builtin.include_tasks: constrained_delegation.yml
+  when: vuln_ad_enable_constrained_delegation | bool and vuln_ad_is_dc | bool
+
+- name: Resource-based constrained delegation (writable computer object)
+  ansible.builtin.include_tasks: rbcd.yml
+  when: vuln_ad_enable_rbcd | bool and vuln_ad_is_dc | bool
+
 - name: Misc misconfigurations (DCSync ACL, GPP cpassword)
   ansible.builtin.include_tasks: misc_dc.yml
   when: vuln_ad_enable_misc | bool and vuln_ad_is_dc | bool

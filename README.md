@@ -49,6 +49,8 @@ ludus ansible roles add -d /path/to/ludus_vulnerable_ad
 ludus ansible roles list
 ```
 
+You can add my [ludus_kali_tools](https://github.com/Th4ntis/Kali-Setup/tree/main/ludus_kali_tools) role to the kali range for preinstalled tools.
+
 ## Use it in a range config
 A ready-to-use config ships with the role: **[`range-config.yml`](range-config.yml)** — **2 targets + 1 attacker** (the most consolidated setup that still covers every technique):
 

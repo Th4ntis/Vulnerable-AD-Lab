@@ -1,0 +1,9 @@
+---
+# Top-level playbook: builds the forest, then applies the vulnerabilities.
+#   ansible-playbook site.yml -i inventory/proxmox.ini
+#
+# Or run a single stage:
+#   ansible-playbook plays/10-domain.yml -i inventory/proxmox.ini
+#   ansible-playbook plays/20-vulns.yml  -i inventory/proxmox.ini
+- import_playbook: plays/10-domain.yml   # promote DC01 + join SRV02 (Ludus's domain: block)
+- import_playbook: plays/20-vulns.yml    # apply vulnerable_ad (+ the Enterprise CA)

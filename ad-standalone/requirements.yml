@@ -1,0 +1,11 @@
+---
+# Install on the control node first:
+#   ansible-galaxy collection install -r requirements.yml
+#   pip install "pywinrm>=0.4.3"
+collections:
+  - name: ansible.windows      # win_powershell, win_feature, win_regedit, win_service, win_dns_client
+    version: ">=2.0.0"
+  - name: community.windows    # handy extras
+    version: ">=2.0.0"
+  - name: microsoft.ad         # domain promotion + member join (replaces Ludus's domain: block)
+    version: ">=1.5.0"

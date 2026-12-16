@@ -1,0 +1,84 @@
+# ===================================================================
+# Ludus range config (consolidated) for the ludus_vulnerable_ad role
+#   2 targets + 1 attacker:
+#     DC01  - primary DC + CA: all AD + all ADCS ESC vulns
+#     SRV02 - member: relay target + unconstrained-delegation box
+#     kali  - attacker (not domain-joined, no vuln role)
+# This gives the FULL set of techniques with the fewest VMs.
+# ===================================================================
+# Deploy with:
+#   ludus range config set -f range-config.yml
+#   ludus range deploy
+#
+# Notes:
+#  - {{ range_id }} is substituted by Ludus with your range id.
+#  - IPs become 10.<your-range-number>.<vlan>.<ip_last_octet>,
+#    e.g. DC01 = 10.R.10.10, SRV02 = 10.R.10.11, Kali = 10.R.10.99.
+#  - The role name under `roles:` must match `ludus ansible roles list`
+#    (change to `ludus_vulnerable_ad` if that is how it registered).
+#  - Deploy with internet available (don't enter `ludus testing` mode
+#    until after the first deploy) so the ESC steps can pull the
+#    ADCSTemplate / PSPKI PowerShell modules.
+#  - Adjust `template:` names to match `ludus templates list`.
+# ===================================================================
+
+ludus:
+  # ---- Primary Domain Controller + Certificate Authority ----
+  # Hosts every domain-level vuln (kerberoast, AS-REP, password-in-desc,
+  # LDAP null session, DCSync ACL, GPP cpassword) and all ADCS ESCs
+  # (1,2,3,4,6,7,8), plus the host-level SMB null session / signing-off.
+  - vm_name: "{{ range_id }}-dc01"
+    hostname: "DC01"
+    template: win2022-server-x64-template
+    vlan: 10
+    ip_last_octet: 10
+    ram_gb: 6
+    cpus: 4
+    windows:
+      sysprep: true
+    domain:
+      fqdn: spidersweb.local
+      role: primary-dc
+    roles:
+      - vulnerable_ad
+    role_vars:
+      vuln_ad_enable_adcs_esc: true
+      # Flag the member for unconstrained delegation (done here on the DC,
+      # which has the Domain Admin rights the operation requires):
+      vuln_ad_unconstrained_computers: ['SRV02']
+
+  # ---- Member server: relay target + unconstrained delegation ----
+  # Gives a realistic NTLM-relay-to-member target (SMB signing off) and
+  # the unconstrained-delegation exercise (coerce DC01$ -> capture TGT).
+  - vm_name: "{{ range_id }}-srv02"
+    hostname: "SRV02"
+    template: win2022-server-x64-template
+    vlan: 10
+    ip_last_octet: 11
+    ram_gb: 4
+    cpus: 2
+    windows:
+      sysprep: true
+    domain:
+      fqdn: spidersweb.local
+      role: member
+    roles:
+      - vulnerable_ad
+    role_vars:
+      vuln_ad_enable_adcs_esc: false             # one CA only, on DC01
+      # (unconstrained delegation for SRV02 is set from DC01 above)
+
+  # ---- Kali attacker (same VLAN, NOT domain-joined, no vuln role) ----
+  # A plain attacker box. Offensive tooling is NOT installed here - that is
+  # handled by the separate Kali-Lab project if you want it automated.
+  - vm_name: "{{ range_id }}-kali"
+    hostname: "kali"
+    template: kali-x64-desktop-template
+    vlan: 10
+    ip_last_octet: 99
+    ram_gb: 4
+    cpus: 2
+    linux: true
+    testing:
+      snapshot: false
+      block_internet: false

@@ -1,0 +1,27 @@
+---
+# ===================================================================
+# Lab-wide settings. EDIT THE PASSWORDS before running. In a real setup
+# put secrets in an Ansible Vault file (ansible-vault create vault.yml).
+# Loaded for every inventory in this folder (proxmox/qemu/vmware).
+# ===================================================================
+
+# Domain to build. Matches the role's hardcoded SPNs/FQDNs (spidersweb.local).
+# If you change it, update the SPNs in ../../vulnerable_ad/defaults/main.yml too.
+domain_fqdn:    "spidersweb.local"
+domain_netbios: "SPIDERSWEB"
+dc_ip:          "10.0.10.10"          # DC IP; members use it for DNS
+
+# --- Credentials -------------------------------------------------
+# Local Administrator on the freshly-built Windows VMs (before promotion
+# / before domain join). Set to whatever your template ships with.
+local_admin_user:     "Administrator"
+local_admin_password: "CHANGEME_LocalAdminPass1!"
+
+# Domain Administrator used AFTER the DC is promoted. For a brand-new
+# forest this is just the old local Administrator, now DOMAIN\Administrator
+# with the SAME password - so by default it equals the local one above.
+domain_admin_user:     "SPIDERSWEB\\Administrator"
+domain_admin_password: "{{ local_admin_password }}"
+
+# DSRM / Safe Mode password used during DC promotion.
+safe_mode_password:    "CHANGEME_SafeModePass1!"

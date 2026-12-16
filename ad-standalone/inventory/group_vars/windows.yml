@@ -1,0 +1,16 @@
+---
+# ===================================================================
+# How Ansible reaches the Windows VMs. Ludus set this up for you; here
+# you own it. Defaults assume WinRM over HTTP (5985) with NTLM - fine
+# for an isolated lab. Switch to 5986/HTTPS if your template enforces it.
+# The plays override ansible_user/ansible_password per-step (local admin
+# for promotion/join, DOMAIN\Administrator afterwards).
+# ===================================================================
+ansible_connection:                   winrm
+ansible_port:                         5985
+ansible_winrm_transport:              ntlm
+ansible_winrm_server_cert_validation: ignore
+
+# If your template only exposes WinRM over HTTPS:
+#   ansible_port: 5986
+#   ansible_winrm_transport: credssp   # or ntlm

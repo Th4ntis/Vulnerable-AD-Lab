@@ -1,0 +1,33 @@
+---
+# ===================================================================
+# PLAY 2: Apply the vulnerable_ad role. The role itself installs +
+# configures the Enterprise CA (adcs_esc.yml) - no separate ADCS step
+# needed. All Windows hosts connect as DOMAIN\Administrator because the
+# AD-object, ADCS, and SYSTEM-runas steps need Domain/Enterprise Admin.
+# ===================================================================
+
+- name: Introduce AD vulnerabilities on the Domain Controller (+ CA)
+  hosts: domain_controllers
+  gather_facts: false
+  vars:
+    ansible_user: "{{ domain_admin_user }}"
+    ansible_password: "{{ domain_admin_password }}"
+  roles:
+    - role: vulnerable_ad
+      vars:
+        # CA lives on the DC (its SYSTEM is an Enterprise Admin).
+        vuln_ad_enable_adcs_esc: true
+        # Flag the member for unconstrained delegation - set from the DC,
+        # which holds the Domain Admin rights the operation requires.
+        vuln_ad_unconstrained_computers: ["SRV02"]
+
+- name: Introduce host-level vulnerabilities on member servers
+  hosts: members
+  gather_facts: false
+  vars:
+    ansible_user: "{{ domain_admin_user }}"
+    ansible_password: "{{ domain_admin_password }}"
+  roles:
+    - role: vulnerable_ad
+      vars:
+        vuln_ad_enable_adcs_esc: false     # only one CA, on DC01

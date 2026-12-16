@@ -1,0 +1,59 @@
+---
+# ===================================================================
+# PLAY 1: Build the forest. This is the work Ludus's `domain:` block
+# did for you (role: primary-dc / member). The vulnerable_ad role
+# ASSUMES this is done - it only detects DC vs member, it does not
+# create the domain.
+# ===================================================================
+
+- name: Promote DC01 into a new forest
+  hosts: domain_controllers
+  gather_facts: false
+  tasks:
+    - name: Install AD DS + create the forest (reboots when done)
+      microsoft.ad.domain:
+        dns_domain_name: "{{ domain_fqdn }}"
+        domain_netbios_name: "{{ domain_netbios }}"
+        safe_mode_password: "{{ safe_mode_password }}"
+        reboot: true
+      # Connect as the LOCAL admin for this step (no domain exists yet).
+      vars:
+        ansible_user: "{{ local_admin_user }}"
+        ansible_password: "{{ local_admin_password }}"
+
+    - name: Wait for AD DS / LDAP to come back up after reboot
+      microsoft.ad.object_info:
+        identity: "{{ domain_fqdn.split('.') | map('regex_replace', '^(.*)$', 'DC=\\1') | join(',') }}"
+      register: ad_ready
+      until: ad_ready is succeeded
+      retries: 30
+      delay: 20
+      # A domain now exists, so authenticate as DOMAIN\Administrator.
+      vars:
+        ansible_user: "{{ domain_admin_user }}"
+        ansible_password: "{{ domain_admin_password }}"
+
+
+- name: Join member servers to the domain
+  hosts: members
+  gather_facts: false
+  tasks:
+    - name: Point the member's DNS at the DC (required to find the domain)
+      ansible.windows.win_dns_client:
+        adapter_names: "*"
+        dns_servers:
+          - "{{ dc_ip }}"
+      vars:
+        ansible_user: "{{ local_admin_user }}"
+        ansible_password: "{{ local_admin_password }}"
+
+    - name: Join the domain (reboots when done)
+      microsoft.ad.membership:
+        dns_domain_name: "{{ domain_fqdn }}"
+        domain_admin_user: "{{ domain_admin_user }}"
+        domain_admin_password: "{{ domain_admin_password }}"
+        state: domain
+        reboot: true
+      vars:
+        ansible_user: "{{ local_admin_user }}"
+        ansible_password: "{{ local_admin_password }}"

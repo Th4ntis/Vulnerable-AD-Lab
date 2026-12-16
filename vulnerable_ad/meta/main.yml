@@ -1,0 +1,24 @@
+---
+galaxy_info:
+  role_name: vulnerable_ad
+  namespace: th4ntis
+  author: th4ntis
+  description: >-
+    Deliberately introduces common Active Directory misconfigurations
+    (ADCS ESC, NTLM/LDAP relay, Kerberoast, AS-REP roast, password in
+    description, LDAP/SMB null session, and more) on Ludus Windows VMs
+    for use in an ISOLATED lab / cyber range only.
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Windows
+      versions:
+        - "2019"
+        - "2022"
+  galaxy_tags:
+    - ludus
+    - windows
+    - activedirectory
+    - security
+    - lab
+dependencies: []

@@ -1,0 +1,20 @@
+{
+  "flags": 131680,
+  "msPKI-Certificate-Application-Policy": ["2.5.29.37.0"],
+  "msPKI-Certificate-Name-Flag": 1,
+  "msPKI-Enrollment-Flag": 0,
+  "msPKI-Minimal-Key-Size": 2048,
+  "msPKI-Private-Key-Flag": 16842752,
+  "msPKI-RA-Signature": 0,
+  "msPKI-Template-Minor-Revision": 0,
+  "msPKI-Template-Schema-Version": 2,
+  "pKICriticalExtensions": ["2.5.29.15"],
+  "pKIDefaultCSPs": ["2,Microsoft Base Cryptographic Provider v1.0", "1,Microsoft Enhanced Cryptographic Provider v1.0"],
+  "pKIDefaultKeySpec": 1,
+  "pKIExpirationPeriod": [0, 64, 57, 135, 46, 225, 254, 255],
+  "pKIExtendedKeyUsage": ["2.5.29.37.0"],
+  "pKIKeyUsage": [128, 0],
+  "pKIMaxIssuingDepth": 0,
+  "pKIOverlapPeriod": [0, 128, 166, 10, 255, 222, 255, 255],
+  "revision": 100
+}
